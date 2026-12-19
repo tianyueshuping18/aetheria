@@ -131,7 +131,7 @@ export class GrassField {
   constructor(scene, terrain, count = 5200) {
     this.terrain = terrain;
     this.count = count;
-    this.radius = 38;
+    this.radius = 34;
     this.mesh = null;
     this._cursor = 0;
     this._rng = makeRng(4242);
@@ -244,7 +244,7 @@ export class Vegetation {
     this.group = new THREE.Group();
     this.group.name = 'vegetation';
     scene.add(this.group);
-    this.grass = new GrassField(scene, terrain, 15000);
+    this.grass = new GrassField(scene, terrain, 20000);
     this._buildTrees();
     this._buildRocks();
     this._buildBushes();
@@ -267,9 +267,9 @@ export class Vegetation {
   _buildTrees() {
     const rng = makeRng(90210);
     const t = this.terrain;
-    const pts = this._rndPoints(150, rng, (x, z) => {
+    const pts = this._rndPoints(210, rng, (x, z) => {
       const d = Math.hypot(x, z);
-      if (d < 26) return false;
+      if (d < 12) return false;
       const dl = Math.hypot(x - 120, z + 104);
       if (dl < 70) return false;
       const da = Math.hypot(x + 150, z - 152);
@@ -317,14 +317,14 @@ export class Vegetation {
       if (Math.hypot(x - 120, z + 104) < 60) return false;
       return t.heightAt(x, z) > t.waterLevel + 0.6;
     });
-    const geo = jitterGeometry(new THREE.IcosahedronGeometry(1, 1), 0.35, makeRng(9));
+    const geo = jitterGeometry(new THREE.IcosahedronGeometry(1, 2), 0.28, makeRng(9));
     const mat = toon('#a09788');
     const mesh = new THREE.InstancedMesh(geo, mat, pts.length);
     mesh.castShadow = true; mesh.receiveShadow = true;
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
     pts.forEach(([x, z], i) => {
       const y = t.heightAt(x, z);
-      const s = 0.5 + rng() * 2.1;
+      const s = 0.4 + rng() * 1.1;
       q.setFromEuler(new THREE.Euler(rng() * 0.5, rng() * TAU, rng() * 0.5));
       m4.compose(new THREE.Vector3(x, y + s * 0.15, z), q, new THREE.Vector3(s * (0.8 + rng() * 0.6), s * (0.6 + rng() * 0.5), s));
       mesh.setMatrixAt(i, m4);
@@ -340,7 +340,7 @@ export class Vegetation {
     const rng = makeRng(5150);
     const pts = this._rndPoints(260, rng, (x, z) => Math.hypot(x, z) > 14 && this.terrain.canPlace(x, z, 0.55));
     const geo = jitterGeometry(new THREE.IcosahedronGeometry(0.52, 1), 0.25, makeRng(4));
-    geo.scale(1.25, 0.8, 1.25);
+    geo.scale(1.25, 1.05, 1.25);
     const mat = toon('#5d8a3f');
     const mesh = new THREE.InstancedMesh(geo, mat, pts.length);
     mesh.castShadow = true; mesh.receiveShadow = true;

@@ -143,6 +143,18 @@ export class UIManager {
     closeBtn.onclick = () => this.close();
     w.appendChild(closeBtn);
 
+    // 本期展示位
+    const feature = CHARACTERS.filter(c => c.rarity === 5)[1] || CHARACTERS[0];
+    const showcase = el('div', 'gacha-showcase');
+    const fcv = document.createElement('canvas');
+    fcv.width = 420; fcv.height = 560;
+    drawPortrait(fcv.getContext('2d'), 420, 560, feature);
+    showcase.appendChild(fcv);
+    const badge = el('div', 'showcase-badge', `<b>${feature.name}</b><span>${ELEMENT_CN[feature.element]} · ${feature.title}</span>
+      <em>五星概率 UP</em>`);
+    showcase.appendChild(badge);
+    w.appendChild(showcase);
+
     const stage = el('div', 'gacha-stage'); w.appendChild(stage);
     const beam = el('div', 'stage-beam'); stage.appendChild(beam);
     const cards = el('div', 'cards'); stage.appendChild(cards);
@@ -289,9 +301,10 @@ export class UIManager {
   /* ── 对话 ─────────────────────────────────────────── */
   openDialog(speaker, lines, onEnd) {
     this.close();
+    this.game.paused = true;
     const w = this._mount('dialog');
     const box = el('div', 'paper dialog');
-    box.innerHTML = `<div class="speaker">${speaker}</div><div class="line" id="dlg-line"></div><div class="next">点击继续 ▸</div>`;
+    box.innerHTML = `<div class="speaker">${speaker}</div><div class="line" id="dlg-line"></div><div class="next">点击继续</div>`;
     w.appendChild(box);
     this.dialogState = { lines, i: 0, onEnd, char: 0, text: '', box };
     this._typeLine();

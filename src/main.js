@@ -54,8 +54,8 @@ class Game {
     this.player = new Player(this, starters);
     this.cam = new FollowCamera(this.camera);
     this.cam.yaw = 5.56;
-    this.cam.pitch = 0.20;
-    this.cam.targetDist = 5.6;
+    this.cam.pitch = 0.245;
+    this.cam.targetDist = 5.9;
     this.camController = this.cam;
     progress(66, '正在布置世界……');
     this.combat = new CombatSystem(this);
@@ -88,23 +88,31 @@ class Game {
   }
 
   updateDemo(dt) {
-    if (!this.demoT && this.demoT !== 0) return;
-    this.demoT += dt;
     const p = this.player;
-    const target = this.combat.nearestEnemy(p.position, 40);
-    if (target) {
-      const d = target.position.clone().sub(p.position).setY(0);
-      const dist = d.length();
+    const inp = this.input;
+    inp.touchAxis.x = 0; inp.touchAxis.y = 0;
+    this.demoT = (this.demoT || 0) + dt;
+    const target = this.combat.nearestEnemy(p.position, 70);
+    if (!target) {
+      // 没敌人就朝营地走
+      const camp = new THREE.Vector3(48, 0, -18);
+      const d = camp.clone().sub(p.position).setY(0);
       this.cam.yaw = Math.atan2(-d.x, -d.z);
-      p.targetYaw = Math.atan2(d.x, d.z);
-      p.yaw += Math.atan2(Math.sin(p.targetYaw - p.yaw), Math.cos(p.targetYaw - p.yaw)) * Math.min(1, dt * 6);
-      if (dist > 3.2) {
-        p.vel.x = d.x / dist * 4.2;
-        p.vel.z = d.z / dist * 4.2;
-      } else {
-        p.vel.x *= 0.6; p.vel.z *= 0.6;
-        if (this.demoT > 2.2 && Math.floor(this.demoT * 2) % 3 === 0) p.startAttack();
-        if (this.demoT > 3.4 && Math.floor(this.demoT) % 5 === 2 && !p.current.skillCd) p.castSkill();
+      inp.touchAxis.y = 1;
+      return;
+    }
+    const d = target.position.clone().sub(p.position).setY(0);
+    const dist = d.length();
+    this.cam.yaw = Math.atan2(-d.x, -d.z);
+    if (dist > 3.4) {
+      inp.touchAxis.y = 1;
+    } else {
+      if (!p.attack.active) p.startAttack();
+      if (p.current.skillCd <= 0) p.castSkill();
+      if (p.current.energy >= p.current.maxEnergy) p.castBurst();
+      if (Math.floor(this.demoT / 7) % 2 === 1 && this._demoSwitched !== Math.floor(this.demoT / 7)) {
+        this._demoSwitched = Math.floor(this.demoT / 7);
+        this.switchCharacter((p.active + 1) % p.party.length);
       }
     }
   }
@@ -313,6 +321,14 @@ async function boot() {
     game.audio?.resume?.();
     game.audio?.music?.('explore');
     game.hud?.toast('欢迎来到提瓦特 · 按 H 查看操作');
+    setTimeout(() => {
+      if (game.params.has('demo') || game.params.has('panel')) return;
+      if (!game.ui.current) game.ui.openDialog('旁白', [
+        '风把一封没有署名的信吹到了你手里，信上只有一句话——「去风之祭坛看看」。',
+        'WASD 行走，Shift 冲刺，空格跳跃；从高处落下时长按空格，风之翼会接住你。',
+        '鼠标左键普攻，E 元素战技，Q 元素爆发，数字键 1-4 切换角色。F 交互，M 地图，G 祈愿。',
+      ]);
+    }, 1400);
   };
   if (noIntro) enter();
   else if (start) { start.hidden = false; start.onclick = enter; }

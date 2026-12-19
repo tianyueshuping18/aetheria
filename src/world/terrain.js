@@ -28,8 +28,9 @@ export class Terrain {
 
   heightAt(x, z) {
     const S = 0.0021;
-    let h = fbm2(x * S, z * S, { octaves: 4, gain: 0.52, lacunarity: 2.03, seed: 11 }) * 27;
-    h += fbm2(x * 0.0105, z * 0.0105, { octaves: 3, gain: 0.55, seed: 37 }) * 3.4;
+    let h = fbm2(x * S, z * S, { octaves: 4, gain: 0.52, lacunarity: 2.03, seed: 11 }) * 33;
+    h += ridged2(x * 0.0032, z * 0.0032, { octaves: 3, seed: 5 }) * 9 - 4.5;
+    h += fbm2(x * 0.0105, z * 0.0105, { octaves: 3, gain: 0.55, seed: 37 }) * 5.2;
     h += noise2(x * 0.055, z * 0.055, 91) * 0.42;
 
     // 湖盆
@@ -39,10 +40,10 @@ export class Terrain {
 
     // 环形山脉
     const d = Math.hypot(x, z);
-    const m = smoothstep(210, 352, d);
+    const m = smoothstep(196, 348, d);
     if (m > 0.001) {
       const ridge = ridged2(x * 0.0055, z * 0.0055, { octaves: 5, seed: 77 });
-      h += m * (26 + ridge * 88);
+      h += m * (30 + ridge * 96);
     }
     // 世界外沿强制抬升，形成墙
     const edge = Math.max(Math.abs(x), Math.abs(z));
@@ -87,6 +88,7 @@ export class Terrain {
   colorAt(x, z, h, slope, out = new THREE.Color()) {
     const v = noise2(x * 0.021, z * 0.021, 5) * 0.5 + 0.5;
     const v2 = noise2(x * 0.006, z * 0.006, 13) * 0.5 + 0.5;
+    const v3 = noise2(x * 0.42, z * 0.42, 29) * 0.5 + 0.5;
     const wl = this.waterLevel;
 
     // 草原基色：三段绿 + 噪声斑块
@@ -94,6 +96,8 @@ export class Terrain {
     const grassMid = new THREE.Color('#6ba033');
     const grassDark = new THREE.Color('#31501c');
     out.copy(grassDark).lerp(grassMid, smoothstep(0.18, 0.80, v)).lerp(grassLight, smoothstep(0.45, 1.0, v2) * 0.7);
+    // 高频斑驳，避免远处草地像一块绿布
+    out.multiplyScalar(0.90 + v3 * 0.20);
 
     // 近水：沙 / 湿土
     const sand = new THREE.Color('#d8c79a');
@@ -160,8 +164,8 @@ export class Terrain {
   }
 
   buildWater() {
-    const seg = 96;
-    const geo = new THREE.CircleGeometry(WORLD.lakeR + 20, seg, 0, Math.PI * 2);
+    const R = WORLD.lakeR + 34;
+    const geo = new THREE.PlaneGeometry(R * 2, R * 2, 64, 64);
     geo.rotateX(-Math.PI / 2);
 
     const uniforms = {
@@ -182,7 +186,7 @@ export class Terrain {
       void main(){
         vUv = uv;
         vec3 p = position;
-        float w = sin(p.x * 0.16 + uTime * 0.75) * 0.05 + sin(p.z * 0.21 - uTime * 0.55) * 0.04;
+        float w = sin(p.x * 0.09 + p.z * 0.07 + uTime * 0.55) * 0.035 + sin(p.z * 0.19 - uTime * 0.45) * 0.018;
         p.y += w;
         vec4 wp = modelMatrix * vec4(p, 1.0);
         vW = wp.xyz;
@@ -195,23 +199,29 @@ export class Terrain {
       uniform vec3 uSunDir, uSunColor, uSky, uDeep, uShallow, uFogColor;
       void main(){
         vec2 p = vW.xz;
-        float w1 = sin(p.x * 0.55 + uTime * 0.85) * cos(p.y * 0.42 - uTime * 0.65);
-        float w2 = sin((p.x + p.y) * 0.31 - uTime * 1.35);
-        float w3 = sin((p.x - p.y) * 1.1 + uTime * 1.9) * 0.5;
-        vec3 n = normalize(vec3(w1 * 0.10 + w2 * 0.05 + w3 * 0.02, 1.0, w2 * 0.10 - w1 * 0.05));
+        // 多向叠加的柔和波纹法线，避免出现规则条纹
+        float nx = sin(p.x * 0.31 + p.y * 0.17 + uTime * 0.70) * 0.055
+                 + sin(p.x * 0.93 - p.y * 0.61 + uTime * 1.35) * 0.022
+                 + sin(p.x * 2.10 + p.y * 1.70 - uTime * 2.10) * 0.008;
+        float nz = cos(p.x * 0.23 - p.y * 0.29 - uTime * 0.60) * 0.055
+                 + cos(p.x * 0.71 + p.y * 0.83 - uTime * 1.10) * 0.022
+                 + cos(p.x * 1.90 - p.y * 2.30 + uTime * 1.80) * 0.008;
+        vec3 n = normalize(vec3(nx, 1.0, nz));
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(dot(n, V), 0.0), 4.2);
-        vec3 col = mix(uDeep, uShallow, 0.45 + 0.35 * w2);
-        col = mix(col, uSky, clamp(fres * 0.26, 0.0, 0.45));
-        float spec = pow(max(dot(reflect(-normalize(uSunDir), n), V), 0.0), 120.0);
-        col += uSunColor * spec * 2.2;
-        float spark = smoothstep(0.982, 1.0, sin(p.x * 2.3 + uTime * 1.7) * sin(p.y * 2.9 - uTime * 1.3));
-        col += vec3(0.9, 0.98, 1.0) * spark * (0.35 - uNight * 0.2);
+        float fres = pow(1.0 - max(dot(n, V), 0.0), 4.6);
+        float shallowK = 0.5 + 0.5 * sin(p.x * 0.05 + p.y * 0.04);
+        vec3 col = mix(uDeep, uShallow, 0.30 + 0.35 * shallowK);
+        col = mix(col, uSky, clamp(fres * 0.30, 0.0, 0.5));
+        vec3 H = normalize(normalize(uSunDir) + V);
+        float spec = pow(max(dot(n, H), 0.0), 240.0);
+        col += uSunColor * spec * 1.6;
+        float spark = smoothstep(0.988, 1.0, sin(p.x * 3.1 + uTime * 1.9) * sin(p.y * 4.3 - uTime * 1.4));
+        col += vec3(0.85, 0.95, 1.0) * spark * (0.22 - uNight * 0.12);
         col *= (1.0 - uNight * 0.55);
         float d = length(cameraPosition - vW);
         float f = 1.0 - exp(-uFogDensity * uFogDensity * d * d);
         col = mix(col, uFogColor, clamp(f, 0.0, 0.92));
-        gl_FragColor = vec4(col, 0.90);
+        gl_FragColor = vec4(col, 0.93);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`;

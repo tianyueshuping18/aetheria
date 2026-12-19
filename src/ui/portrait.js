@@ -9,172 +9,187 @@ export function drawPortrait(ctx, W, H, def, opts = {}) {
   const el = ELEMENT_COLORS[def.element] || '#ffffff';
   ctx.clearRect(0, 0, W, H);
 
-  // 背景：元素色径向 + 斜向光带
-  const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, W * 0.9);
-  bg.addColorStop(0, shade(el, 0.55));
-  bg.addColorStop(0.55, shade(el, 0.18));
-  bg.addColorStop(1, '#0b0f18');
+  /* 背景 */
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.38, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+  bg.addColorStop(0, shade(el, 0.62));
+  bg.addColorStop(0.5, shade(el, 0.20));
+  bg.addColorStop(1, '#080b12');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
   ctx.save();
-  ctx.globalAlpha = 0.18;
+  ctx.globalAlpha = 0.09;
   ctx.translate(W * 0.5, H * 0.5);
-  ctx.rotate(-0.5);
+  ctx.rotate(-0.55);
   for (let i = -3; i < 4; i++) {
     ctx.fillStyle = i % 2 ? '#ffffff' : el;
-    ctx.fillRect(-W, i * H * 0.12, W * 2, H * 0.04);
+    ctx.fillRect(-W, i * H * 0.14, W * 2, H * 0.045);
   }
   ctx.restore();
 
+  const R = Math.min(W * 0.29, H * 0.215);
   const cx = W * 0.5;
-  const cy = H * 0.50;
-  const headR = W * 0.235;
+  const cy = H * 0.455;
 
-  // 肩 / 衣领
+  /* 肩 / 衣领 */
   ctx.fillStyle = p.cloth;
   ctx.beginPath();
-  ctx.moveTo(cx - W * 0.46, H);
-  ctx.quadraticCurveTo(cx - W * 0.34, H * 0.66, cx - W * 0.13, H * 0.63);
-  ctx.lineTo(cx + W * 0.13, H * 0.63);
-  ctx.quadraticCurveTo(cx + W * 0.34, H * 0.66, cx + W * 0.46, H);
+  ctx.moveTo(cx - W * 0.52, H);
+  ctx.quadraticCurveTo(cx - W * 0.36, cy + R * 1.30, cx - R * 0.46, cy + R * 1.22);
+  ctx.lineTo(cx + R * 0.46, cy + R * 1.22);
+  ctx.quadraticCurveTo(cx + W * 0.36, cy + R * 1.30, cx + W * 0.52, H);
   ctx.closePath();
   ctx.fill();
   // 领口
   ctx.fillStyle = p.trim;
   ctx.beginPath();
-  ctx.moveTo(cx - W * 0.13, H * 0.63);
-  ctx.lineTo(cx, H * 0.80);
-  ctx.lineTo(cx + W * 0.13, H * 0.63);
+  ctx.moveTo(cx - R * 0.46, cy + R * 1.22);
+  ctx.lineTo(cx, cy + R * 1.95);
+  ctx.lineTo(cx + R * 0.46, cy + R * 1.22);
   ctx.closePath();
   ctx.fill();
-
-  // 后发
-  ctx.fillStyle = p.hair;
+  // 元素徽记
   ctx.beginPath();
-  ctx.ellipse(cx, cy + headR * 0.35, headR * 1.30, headR * 1.42, 0, 0, Math.PI * 2);
+  ctx.arc(cx, cy + R * 2.35, R * 0.16, 0, Math.PI * 2);
+  ctx.fillStyle = el;
+  ctx.globalAlpha = 0.85;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  /* 脖子 */
+  ctx.fillStyle = shade(p.skin, 0.86);
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(cx - R * 0.20, cy + R * 0.82, R * 0.40, R * 0.66, R * 0.1) : ctx.rect(cx - R * 0.20, cy + R * 0.82, R * 0.40, R * 0.66);
   ctx.fill();
 
-  // 脖子
-  ctx.fillStyle = shade(p.skin, 0.88);
-  ctx.fillRect(cx - headR * 0.30, cy + headR * 0.55, headR * 0.60, headR * 0.55);
+  /* 后发 */
+  const hairG = ctx.createLinearGradient(0, cy - R * 1.3, 0, cy + R * 1.6);
+  hairG.addColorStop(0, shade(p.hair, 1.06));
+  hairG.addColorStop(1, shade(p.hair, 0.72));
+  ctx.fillStyle = hairG;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + R * 0.24, R * 1.16, R * 1.28, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // 侧发长条
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + s * R * 0.86, cy - R * 0.55);
+    ctx.quadraticCurveTo(cx + s * R * 1.22, cy + R * 0.55, cx + s * R * 0.96, cy + R * 1.34);
+    ctx.quadraticCurveTo(cx + s * R * 0.72, cy + R * 0.45, cx + s * R * 0.70, cy - R * 0.55);
+    ctx.closePath();
+    ctx.fill();
+  }
 
-  // 头
-  const skinG = ctx.createLinearGradient(0, cy - headR, 0, cy + headR * 1.2);
-  skinG.addColorStop(0, shade(p.skin, 1.04));
-  skinG.addColorStop(1, shade(p.skin, 0.92));
+  /* 头 */
+  const skinG = ctx.createLinearGradient(0, cy - R, 0, cy + R * 1.3);
+  skinG.addColorStop(0, shade(p.skin, 1.03));
+  skinG.addColorStop(1, shade(p.skin, 0.90));
   ctx.fillStyle = skinG;
   ctx.beginPath();
-  ctx.ellipse(cx, cy, headR * 0.93, headR * 1.06, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, cy, R * 0.86, R * 1.02, 0, 0, Math.PI * 2);
   ctx.fill();
-  // 下颌
   ctx.beginPath();
-  ctx.moveTo(cx - headR * 0.55, cy + headR * 0.45);
-  ctx.quadraticCurveTo(cx, cy + headR * 1.42, cx + headR * 0.55, cy + headR * 0.45);
+  ctx.moveTo(cx - R * 0.88, cy + R * 0.28);
+  ctx.quadraticCurveTo(cx - R * 0.62, cy + R * 1.24, cx, cy + R * 1.30);
+  ctx.quadraticCurveTo(cx + R * 0.62, cy + R * 1.24, cx + R * 0.88, cy + R * 0.28);
   ctx.closePath();
   ctx.fill();
 
-  // 刘海
-  ctx.fillStyle = p.hair;
+  /* 刘海 */
+  ctx.fillStyle = hairG;
   ctx.beginPath();
-  ctx.ellipse(cx, cy - headR * 0.52, headR * 1.02, headR * 0.62, 0, Math.PI, Math.PI * 2);
+  ctx.ellipse(cx, cy - R * 0.18, R * 0.99, R * 0.94, 0, Math.PI, Math.PI * 2);
   ctx.fill();
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6;
-    const x = cx + (t - 0.5) * headR * 1.7;
-    const len = headR * (0.55 + Math.abs(Math.sin(i * 2.1)) * 0.55);
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const x = cx + (t - 0.5) * R * 1.86;
+    const len = R * (0.34 + Math.abs(Math.sin(i * 2.4)) * 0.50);
+    const dir = i < 4 ? -1 : 1;
     ctx.beginPath();
-    ctx.moveTo(x - headR * 0.16, cy - headR * 0.95);
-    ctx.lineTo(x + headR * 0.16, cy - headR * 0.95);
-    ctx.lineTo(x + (i < 3 ? -1 : 1) * headR * 0.10, cy - headR * 0.95 + len);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // 侧发
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(cx + s * headR * 0.92, cy - headR * 0.85);
-    ctx.quadraticCurveTo(cx + s * headR * 1.24, cy + headR * 0.35, cx + s * headR * 0.86, cy + headR * 1.05);
-    ctx.quadraticCurveTo(cx + s * headR * 0.66, cy + headR * 0.1, cx + s * headR * 0.72, cy - headR * 0.85);
+    ctx.moveTo(x - R * 0.155, cy - R * 0.72);
+    ctx.lineTo(x + R * 0.155, cy - R * 0.72);
+    ctx.quadraticCurveTo(x + dir * R * 0.06, cy - R * 0.72 + len * 0.65, x + dir * R * 0.14, cy - R * 0.72 + len);
     ctx.closePath();
     ctx.fill();
   }
 
-  // 眼睛
+  /* 眼睛 */
   for (const s of [-1, 1]) {
-    const ex = cx + s * headR * 0.40;
-    const ey = cy + headR * 0.10;
-    const ew = headR * 0.30, eh = headR * 0.36;
+    const ex = cx + s * R * 0.40;
+    const ey = cy + R * 0.12;
+    const ew = R * 0.235, eh = R * 0.30;
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(ex, ey, ew, eh, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#fbf7f2';
+    ctx.fillStyle = '#fdfaf5';
     ctx.fill();
     const ig = ctx.createLinearGradient(0, ey - eh, 0, ey + eh);
-    ig.addColorStop(0, '#241a2a');
-    ig.addColorStop(0.35, p.eyes);
+    ig.addColorStop(0, '#1d1526');
+    ig.addColorStop(0.34, p.eyes);
     ig.addColorStop(1, '#ffffff');
     ctx.beginPath();
-    ctx.ellipse(ex, ey + eh * 0.06, ew * 0.80, eh * 0.86, 0, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey + eh * 0.05, ew * 0.78, eh * 0.86, 0, 0, Math.PI * 2);
     ctx.fillStyle = ig;
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(ex, ey + eh * 0.02, ew * 0.28, eh * 0.42, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#221a26';
+    ctx.ellipse(ex, ey + eh * 0.03, ew * 0.26, eh * 0.44, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#1b1420';
     ctx.fill();
     ctx.beginPath();
-    ctx.ellipse(ex - ew * 0.26, ey - eh * 0.38, ew * 0.24, eh * 0.22, -0.3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.ellipse(ex - ew * 0.26, ey - eh * 0.40, ew * 0.22, eh * 0.20, -0.3, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.98)';
     ctx.fill();
-    // 上眼睑
-    ctx.beginPath();
-    ctx.lineWidth = headR * 0.09;
-    ctx.strokeStyle = '#3a2430';
-    ctx.lineCap = 'round';
-    ctx.moveTo(ex - ew * 1.05, ey - eh * 0.22);
-    ctx.quadraticCurveTo(ex, ey - eh * 1.2, ex + ew * 1.05, ey - eh * 0.3);
+    ctx.beginPath(); ctx.lineWidth = R * 0.075; ctx.strokeStyle = '#35212c'; ctx.lineCap = 'round';
+    ctx.moveTo(ex - ew * 1.05, ey - eh * 0.26);
+    ctx.quadraticCurveTo(ex, ey - eh * 1.25, ex + ew * 1.05, ey - eh * 0.34);
     ctx.stroke();
     ctx.restore();
   }
-  // 眉
-  ctx.strokeStyle = shade(p.hair, 0.55);
-  ctx.lineWidth = headR * 0.06;
+  /* 眉 */
+  ctx.strokeStyle = shade(p.hair, 0.5);
+  ctx.lineWidth = R * 0.055;
+  ctx.lineCap = 'round';
   for (const s of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(cx + s * headR * 0.56, cy - headR * 0.34);
-    ctx.quadraticCurveTo(cx + s * headR * 0.40, cy - headR * 0.46, cx + s * headR * 0.22, cy - headR * 0.36);
+    ctx.moveTo(cx + s * R * 0.60, cy - R * 0.28);
+    ctx.quadraticCurveTo(cx + s * R * 0.42, cy - R * 0.40, cx + s * R * 0.20, cy - R * 0.30);
     ctx.stroke();
   }
-  // 嘴
-  ctx.strokeStyle = 'rgba(150,80,90,.8)';
-  ctx.lineWidth = headR * 0.05;
+  /* 嘴 */
+  ctx.strokeStyle = 'rgba(150,80,92,.85)';
+  ctx.lineWidth = R * 0.045;
   ctx.beginPath();
-  ctx.moveTo(cx - headR * 0.10, cy + headR * 0.62);
-  ctx.quadraticCurveTo(cx, cy + headR * 0.70, cx + headR * 0.10, cy + headR * 0.62);
+  ctx.moveTo(cx - R * 0.09, cy + R * 0.80);
+  ctx.quadraticCurveTo(cx, cy + R * 0.87, cx + R * 0.09, cy + R * 0.80);
   ctx.stroke();
-  // 腮红
+  /* 腮红 */
   for (const s of [-1, 1]) {
-    const g = ctx.createRadialGradient(cx + s * headR * 0.62, cy + headR * 0.34, 0, cx + s * headR * 0.62, cy + headR * 0.34, headR * 0.34);
-    g.addColorStop(0, 'rgba(255,150,150,.35)');
+    const g = ctx.createRadialGradient(cx + s * R * 0.60, cy + R * 0.50, 0, cx + s * R * 0.60, cy + R * 0.50, R * 0.30);
+    g.addColorStop(0, 'rgba(255,150,150,.34)');
     g.addColorStop(1, 'rgba(255,150,150,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.ellipse(cx + s * headR * 0.62, cy + headR * 0.34, headR * 0.34, headR * 0.22, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + s * R * 0.60, cy + R * 0.50, R * 0.30, R * 0.19, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  // 高光边缘
+  /* 颈部阴影 */
+  ctx.fillStyle = 'rgba(120,80,70,.18)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + R * 1.18, R * 0.34, R * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  /* 高光与暗角 */
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
   const rim = ctx.createLinearGradient(0, 0, W, H);
   rim.addColorStop(0, 'rgba(255,255,255,.10)');
-  rim.addColorStop(0.5, 'rgba(255,255,255,0)');
-  rim.addColorStop(1, 'rgba(255,255,255,.14)');
+  rim.addColorStop(0.45, 'rgba(255,255,255,0)');
+  rim.addColorStop(1, 'rgba(255,255,255,.12)');
   ctx.fillStyle = rim;
   ctx.fillRect(0, 0, W, H);
   ctx.restore();
-  // 暗角
-  const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, W * 0.3, W * 0.5, H * 0.5, W * 0.8);
+  const vg = ctx.createRadialGradient(W * 0.5, H * 0.48, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
   vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(0,0,0,.55)');
+  vg.addColorStop(1, 'rgba(0,0,0,.52)');
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, W, H);
 }

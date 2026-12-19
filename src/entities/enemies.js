@@ -213,10 +213,22 @@ export class Slime extends Enemy {
     this.inner = inner;
 
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), new THREE.MeshBasicMaterial({ color: 0x1a1420 }));
-      eye.position.set(s * 0.2, 0.62, 0.5);
+      const white = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfdfaf4 }));
+      white.position.set(s * 0.21, 0.62, 0.47);
+      white.scale.set(1, 1.15, 0.6);
+      this.group.add(white);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.062, 8, 6), new THREE.MeshBasicMaterial({ color: 0x241a26 }));
+      eye.position.set(s * 0.22, 0.60, 0.54);
+      eye.scale.set(0.9, 1.1, 0.6);
       this.group.add(eye);
+      const hi = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      hi.position.set(s * 0.20, 0.64, 0.57);
+      this.group.add(hi);
     }
+    const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.012, 4, 10, Math.PI), new THREE.MeshBasicMaterial({ color: 0x3a2430 }));
+    mouth.position.set(0, 0.47, 0.53);
+    mouth.rotation.set(0, 0, Math.PI);
+    this.group.add(mouth);
     // 元素光点
     this.spark = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 10), new THREE.MeshBasicMaterial({
       color: new THREE.Color(col), transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending,
