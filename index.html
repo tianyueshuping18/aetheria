@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AETHERIA · 风与遗诗的开放世界</title>
+<meta name="description" content="AETHERIA —— 一个跑在浏览器里的开放世界动作 RPG：卡通渲染的草原与远山、滑翔、七元素反应、四人队伍、抽卡与远古守卫。零构建，纯 WebGL。">
+<meta name="theme-color" content="#0b1220">
+<meta property="og:title" content="AETHERIA · 风与遗诗的开放世界">
+<meta property="og:description" content="浏览器开放世界动作 RPG：滑翔、七元素、四人队伍、抽卡。">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23fff3c4'/%3E%3Cstop offset='1' stop-color='%23e0a94a'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-width='4'%3E%3Cpath d='M32 6l7 19 19 7-19 7-7 19-7-19-19-7 19-7z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<canvas id="view"></canvas>
+<div id="grade"></div>
+<div id="grain"></div>
+
+<!-- ── 载入界面 ───────────────────────────────────────────── -->
+<div id="boot">
+  <div class="boot-sky"></div>
+  <div class="boot-hills"></div>
+  <div class="boot-inner">
+    <div class="crest" aria-hidden="true">
+      <svg viewBox="0 0 120 120"><g fill="none" stroke="currentColor" stroke-width="1.4">
+        <circle cx="60" cy="60" r="46" stroke-dasharray="3 7" opacity=".55"/>
+        <path d="M60 14l10 28 28 10-28 10-10 28-10-28-28-10 28-10z"/>
+        <path d="M60 34l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" opacity=".7"/>
+      </g></svg>
+    </div>
+    <h1 class="boot-title">AETHERIA</h1>
+    <div class="boot-sub">风 与 遗 诗 的 开 放 世 界</div>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+    <div class="boot-status" id="boot-status">正在唤醒元素力……</div>
+    <div class="boot-tip" id="boot-tip">提示：按住 <b>空格</b> 从高处跃下即可展开风之翼</div>
+    <button id="boot-start" class="glyph-btn" hidden>进 入 提 瓦 特</button>
+    <div class="boot-credit">WebGL · Three.js · 零构建 · 手机端可玩</div>
+  </div>
+</div>
+
+<!-- ── HUD ────────────────────────────────────────────────── -->
+<div id="hud" aria-hidden="true">
+
+  <div class="hud-tl">
+    <div class="minimap" id="minimap">
+      <canvas id="mm-canvas" width="200" height="200"></canvas>
+      <div class="mm-ring"></div>
+      <div class="mm-n">N</div>
+      <div class="mm-coords" id="mm-coords">0, 0</div>
+    </div>
+    <div class="party" id="party"></div>
+  </div>
+
+  <div class="quest-strip" id="quest-strip">
+    <div class="q-ico">◆</div>
+    <div class="q-body"><div class="q-title" id="q-title">序章 · 风起之地</div><div class="q-text" id="q-text">与风之祭坛共鸣</div></div>
+  </div>
+
+  <div class="hud-tr">
+    <div class="clock" id="clock"><span id="clock-icon">☀</span><span id="clock-time">08:10</span></div>
+    <div class="top-btns">
+      <button class="icon-btn" data-ui="map" title="地图 (M)">◎</button>
+      <button class="icon-btn" data-ui="gacha" title="祈愿 (G)">✦</button>
+      <button class="icon-btn" data-ui="help" title="操作 (H)">?</button>
+      <button class="icon-btn" data-ui="audio" title="声音">♪</button>
+    </div>
+  </div>
+
+  <div class="vitals" id="vitals">
+    <div class="v-name" id="v-name">凯尔 <span class="v-elem">风</span></div>
+    <div class="hpwrap">
+      <div class="hpbar"><i id="hp-fill"></i><span class="hp-ghost" id="hp-ghost"></span></div>
+      <div class="hpnum"><span id="hp-text">1200 / 1200</span></div>
+    </div>
+    <div class="stamwrap" id="stamwrap"><div class="stambar"><i id="stam-fill"></i></div></div>
+  </div>
+
+  <div class="skills" id="skills">
+    <button class="skill" id="sk-e" data-key="E"><span class="sk-ico">倾</span><span class="sk-cd" id="sk-e-cd"></span><span class="sk-key">E</span></button>
+    <button class="skill burst" id="sk-q" data-key="Q"><span class="sk-ico">✦</span><span class="sk-cd" id="sk-q-cd"></span><span class="sk-energy" id="sk-energy"></span><span class="sk-key">Q</span></button>
+  </div>
+
+  <div class="prompt" id="prompt" hidden><b>F</b><span id="prompt-text">交互</span></div>
+
+  <div class="dmglayer" id="dmglayer"></div>
+  <div class="feed" id="feed"></div>
+  <div class="banner" id="banner"><div class="b-title" id="b-title"></div><div class="b-sub" id="b-sub"></div></div>
+
+  <div class="mobile" id="mobile" hidden>
+    <div class="stick" id="stick"><i id="stick-knob"></i></div>
+    <div class="mbtns">
+      <button class="mbtn atk" data-act="attack">攻</button>
+      <button class="mbtn" data-act="skill">E</button>
+      <button class="mbtn" data-act="burst">Q</button>
+      <button class="mbtn" data-act="jump">跃</button>
+      <button class="mbtn" data-act="sprint">冲</button>
+      <button class="mbtn" data-act="interact">F</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── 覆盖层 ─────────────────────────────────────────────── -->
+<div id="ui"></div>
+<div id="diag" hidden></div>
+
+<script>
+  window.__errors = window.__errors || [];
+  window.addEventListener('error', function (e) {
+    var m = (e && e.message) ? e.message : 'unknown';
+    window.__errors.push(m + ' @ ' + ((e && e.filename) || '?') + ':' + ((e && e.lineno) || 0));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__errors.push('unhandledrejection: ' + String(e && e.reason));
+  });
+</script>
+<script type="module" src="src/main.js"></script>
+<script>
+  setInterval(function () {
+    var d = document.getElementById('diag');
+    if (d) d.textContent = (window.__errors || []).join(' | ');
+  }, 800);
+</script>
+</body>
+</html>
